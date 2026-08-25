@@ -77,6 +77,7 @@ typedef struct nstat_msg_error
 #define REMOVED_SOURCE_KEEP_SECONDS 30
 #define CLEANUP_SOURCE_LIST_SECONDS 60
 #define UPDATE_STATS_INTERVAL_SECONDS 30
+#define MAX_DESC_ATTEMPTS 4
 
 const int BUFSIZE = 2048;
 
@@ -96,7 +97,7 @@ unsigned int getXnuVersion();
 struct NetstatSource
 {
   NetstatSource(uint64_t srcRef, uint32_t providerId) : _srcRef(srcRef), _providerId(providerId), obj(),
-   _haveDesc(false), _haveNotifiedAdded(false), _requestedCount(false), _tsAdded(0L), _tsRemoved(0L), _tsLastUpdate(0L) {}
+   _haveDesc(false), _haveNotifiedAdded(false), _requestedCount(false), _descAttempts(0), _tsAdded(0L), _tsRemoved(0L), _tsLastUpdate(0L) {}
 
   uint64_t _srcRef;
   uint32_t _providerId;
@@ -105,6 +106,7 @@ struct NetstatSource
   bool     _haveDesc;
   bool     _haveNotifiedAdded;
   bool     _requestedCount;
+  uint8_t  _descAttempts;
 
   time_t   _tsAdded;
   time_t   _tsRemoved;
@@ -752,6 +754,34 @@ private:
   {
     _mapWaitingForDesc.erase(src->_srcRef); // TODO: exception if not found?
   }
+
+  //----------------------------------------------------------
+  // A GET_SRC_DESC that the kernel answered with ENOBUFS leaves
+  // the source without a description, and without a description
+  // the source is never reported.  Put it back on the queue.
+  //----------------------------------------------------------
+  void _requeueFailedRequest(QMsg &reqMsg)
+  {
+    if (reqMsg.msgbytes.size() < sizeof(nstat_msg_hdr)) return;
+
+    nstat_msg_hdr* reqHdr = (nstat_msg_hdr*)reqMsg.msgbytes.data();
+    if (reqHdr->type != NSTAT_MSG_TYPE_GET_SRC_DESC) return;
+
+    uint32_t providerId = 0;
+    uint64_t srcRef = 0L;
+    _structHandler->getSrcRef(reqHdr, (int)reqMsg.msgbytes.size(), srcRef, providerId);
+
+    NetstatSource* source = _lookupSource(srcRef);
+    if (0L == source || source->_haveDesc || source->_tsRemoved != 0) return;
+
+    if (++source->_descAttempts > MAX_DESC_ATTEMPTS) {
+      LOG_ERROR(("E giving up on description for srcRef:%llu\n", srcRef));
+      return;
+    }
+
+    addToWaitingForDescQueue(source);
+  }
+
   
   //----------------------------------------------------------
   // _handleResponseMessage()
@@ -891,6 +921,7 @@ private:
       case NSTAT_MSG_TYPE_ERROR:
       {
         int err = _getAndLogError(ns, num_bytes, reqMsg);
+        if (ENOBUFS == err) _requeueFailedRequest(reqMsg);
         return (NOT_FATAL(err) ? 0 : -1);
       }
       default:

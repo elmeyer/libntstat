@@ -121,6 +121,12 @@ public:
         srcRef = ((nstat_msg_src_description*)msg)->srcref;
         providerId = ((nstat_msg_src_description*)msg)->provider;
         break;
+      case NSTAT_MSG_TYPE_GET_SRC_DESC:
+        srcRef = ((nstat_msg_get_src_description*)msg)->srcref;
+        break;
+      case NSTAT_MSG_TYPE_QUERY_SRC:
+        srcRef = ((nstat_msg_query_src_req*)msg)->srcref;
+        break;
       case NSTAT_MSG_TYPE_SRC_ADDED:
         srcRef = ((nstat_msg_src_added*)msg)->srcref;
         providerId = ((nstat_msg_src_added*)msg)->provider;
