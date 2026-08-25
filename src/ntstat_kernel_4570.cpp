@@ -17,10 +17,10 @@ class NTStatKernel4570 : public NTStatKernelStructHandler
 public:
 
   virtual bool isProviderTcp(uint64_t providerId){
-    return (NSTAT_PROVIDER_TCP_KERNEL == providerId)||(NSTAT_PROVIDER_TCP_USERLAND);}
+    return (NSTAT_PROVIDER_TCP_KERNEL == providerId)||(NSTAT_PROVIDER_TCP_USERLAND == providerId);}
 
   virtual bool isProviderUdp(uint64_t providerId) {
-    return (NSTAT_PROVIDER_UDP_KERNEL == providerId)||(NSTAT_PROVIDER_UDP_USERLAND);}
+    return (NSTAT_PROVIDER_UDP_KERNEL == providerId)||(NSTAT_PROVIDER_UDP_USERLAND == providerId);}
 
   virtual bool isProviderInterface(uint64_t providerId) { return NSTAT_PROVIDER_IFNET == providerId; }
 
