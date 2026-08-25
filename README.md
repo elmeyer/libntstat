@@ -19,7 +19,6 @@ The application implements the NetworkStatisticsListener interface (C++ pure vir
 ### Demo Application
 There is a command-line application called 'demo' that prints simple network stream information to stdout.  Example output:
 ```
-XNU version:3789
  + 15:23:27 TCP 10.0.20.179 58760 - 52.86.2.3 443 pid:66 (epagd)
  + 15:23:27 TCP 10.0.20.179 58718 - 17.249.60.9 5223 pid:83 (apsd)
  @+ 15:23:28 pid:399 (mongod) LISTEN TCP port:27017

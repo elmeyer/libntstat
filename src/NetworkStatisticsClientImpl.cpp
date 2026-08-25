@@ -158,7 +158,7 @@ public:
   virtual void configure(bool wantTcp, bool wantUdp, uint32_t updateIntervalSeconds) {
     _wantTcp = wantTcp; _wantUdp = wantUdp; _updateIntervalSeconds = updateIntervalSeconds;
     if (_updateIntervalSeconds < 30) {
-      printf("E Invalid updateIntervalSeconds (%d).  Using 30\n", updateIntervalSeconds);
+      LOG_ERROR(("E Invalid updateIntervalSeconds (%d).  Using 30\n", updateIntervalSeconds));
       _updateIntervalSeconds = 30;
     }
   }
@@ -201,7 +201,7 @@ public:
     // create socket
 
     if ((_fd = socket(PF_SYSTEM, SOCK_DGRAM, SYSPROTO_CONTROL)) == -1) {
-      fprintf(stderr,"socket(SYSPROTO_CONTROL): %s", strerror(errno));
+      LOG_ERROR(("socket(SYSPROTO_CONTROL): %s\n", strerror(errno)));
       return false;
 
     }
@@ -221,13 +221,13 @@ public:
 
     if (strlcpy(ctlInfo.ctl_name, NET_STAT_CONTROL_NAME, sizeof(ctlInfo.ctl_name)) >=
         sizeof(ctlInfo.ctl_name)) {
-      fprintf(stderr,"CONTROL NAME too long");
+      LOG_ERROR(("CONTROL NAME too long\n"));
       return false;
     }
 
     // iotcl ctl info
     if (ioctl(_fd, CTLIOCGINFO, &ctlInfo)) { //} == -1) {
-      fprintf(stderr,"ioctl(CTLIOCGINFO): %s", strerror(errno));
+      LOG_ERROR(("ioctl(CTLIOCGINFO): %s\n", strerror(errno)));
       close(_fd);
       return false;
     }
@@ -245,7 +245,7 @@ public:
 
     if (connect(_fd, (struct sockaddr *)&sc, sizeof(sc)) != 0)
     {
-      fprintf(stderr,"connect(AF_SYS_CONTROL): %s\n", strerror(errno));
+      LOG_ERROR(("connect(AF_SYS_CONTROL): %s\n", strerror(errno)));
     } else {
       LOG_DEBUG(("socket id:%d unit:%d\n", ctlInfo.ctl_id, sc.sc_unit));
       return true;
@@ -267,7 +267,7 @@ public:
 
   void _loadStructHandler(unsigned int xnuVersion)
   {
-    printf("XNU version:%d\n", xnuVersion);
+    LOG_DEBUG(("XNU version:%d\n", xnuVersion));
 
     if (xnuVersion > 6200)
       _structHandler = NewNTStatKernel7195();
@@ -320,7 +320,7 @@ public:
   void run()
   {
     if (!isConnected()) {
-      printf("E run() not connected.\n"); return;
+      LOG_ERROR(("E run() not connected.\n")); return;
     }
 
     _keepRunning = true;
