@@ -206,6 +206,12 @@ public:
 
     }
 
+    // subscribing produces a burst of SRC_ADDED, so ask for more than the
+    // default receive buffer
+
+    int rcvbufsize = 256 * 1024;
+    setsockopt(_fd, SOL_SOCKET, SO_RCVBUF, &rcvbufsize, sizeof(rcvbufsize));
+
     // init ctl_info
 
     struct ctl_info ctlInfo;
