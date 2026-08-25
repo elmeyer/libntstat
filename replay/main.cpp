@@ -73,7 +73,7 @@ int main(int argc, const char * argv[])
   xnuVersion = atoi(argv[1]);
   filename = argv[2];
   
-  if (xnuVersion < 2000 || xnuVersion > 5000) { printf("xnuVersion\n"); exit(3); }
+  if (xnuVersion < 2000 || xnuVersion > 99999) { printf("xnuVersion\n"); exit(3); }
 
   // create
   
