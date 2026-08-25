@@ -465,6 +465,25 @@ private:
   }
 
   //----------------------------------------------------------
+  // free source, after dropping every reference to it
+  //----------------------------------------------------------
+  void _deleteSource(NetstatSource* source)
+  {
+    _mapWaitingForDesc.erase(source->_srcRef);
+    _mapWaitingForCount.erase(source->_srcRef);
+
+    for (auto it = _qmsgMap.begin(); it != _qmsgMap.end(); it++)
+      if (it->second.ntsrc == source) it->second.ntsrc = 0L;
+
+    for (auto it = _outq.begin(); it != _outq.end(); it++)
+      if (it->ntsrc == source) it->ntsrc = 0L;
+
+    if (_workingMsg.ntsrc == source) _workingMsg.ntsrc = 0L;
+
+    delete source;
+  }
+
+  //----------------------------------------------------------
   // removeOldSources
   //----------------------------------------------------------
   void _removeOldSources()
@@ -478,7 +497,9 @@ private:
       {
         time_t delta = now - it->second->_tsRemoved;
         if (delta > REMOVED_SOURCE_KEEP_SECONDS) {
+          NetstatSource* source = it->second;
           _map.erase(it++);
+          _deleteSource(source);
           continue;
         }
       }
@@ -512,7 +533,9 @@ private:
     if (fit != _map.end()) {
       // already have it
       if (fit->second->_tsRemoved > 0) {
+        NetstatSource* old = fit->second;
         _map.erase(fit++);
+        _deleteSource(old);
       } else {
         LOG_ERROR(("add for existing src\n"));
         src = fit->second;
