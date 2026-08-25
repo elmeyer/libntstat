@@ -7,6 +7,7 @@
 
 #include "ntstat_kernel_4570.h"
 
+#include <stddef.h>
 #include <string.h>
 #include <vector>
 #include <string>
@@ -117,17 +118,43 @@ public:
 
 
   //--------------------------------------------------------------------
+  // A descriptor can be longer than the struct defined here, since later
+  // kernel revisions append fields to it.  Shorter than the fields read
+  // means it is not the struct we take it for.
+  //--------------------------------------------------------------------
+  bool haveDescFields(int structlen, size_t bytesRead)
+  {
+    return structlen >= (int)(offsetof(nstat_msg_src_description, data) + bytesRead);
+  }
+
+  //--------------------------------------------------------------------
+  // the kernel sets length and family on every address it reports
+  //--------------------------------------------------------------------
+  bool isAddrValid(const struct sockaddr* addr)
+  {
+    if (AF_INET == addr->sa_family)  return addr->sa_len == sizeof(struct sockaddr_in);
+    if (AF_INET6 == addr->sa_family) return addr->sa_len == sizeof(struct sockaddr_in6);
+    return false;
+  }
+
+  //--------------------------------------------------------------------
   // populate dest with message data
   //--------------------------------------------------------------------
   virtual bool readSrcDesc(nstat_msg_hdr*hdr, int structlen, NTStatStream* dest )
   {
     nstat_msg_src_description *msg = (nstat_msg_src_description*)hdr;
-    if (msg->provider == NSTAT_PROVIDER_TCP_KERNEL || msg->provider == NSTAT_PROVIDER_TCP_USERLAND) {
+    if (isProviderTcp(msg->provider)) {
+      nstat_tcp_descriptor*tcp = (nstat_tcp_descriptor*)msg->data;
+      if (!haveDescFields(structlen, offsetof(nstat_tcp_descriptor, pname) + sizeof(tcp->pname))) return false;
+      if (!isAddrValid((const struct sockaddr*)&tcp->local)) return false;
       readTcpSrcDesc(hdr, structlen, dest);
-    } else if (msg->provider == NSTAT_PROVIDER_UDP_KERNEL || msg->provider == NSTAT_PROVIDER_UDP_USERLAND) {
+    } else if (isProviderUdp(msg->provider)) {
+      nstat_udp_descriptor*udp = (nstat_udp_descriptor*)msg->data;
+      if (!haveDescFields(structlen, offsetof(nstat_udp_descriptor, pname) + sizeof(udp->pname))) return false;
+      if (!isAddrValid((const struct sockaddr*)&udp->local)) return false;
       readUdpSrcDesc(hdr, structlen, dest);
     } else {
-      // ??
+      return false;
     }
     return true;
   }

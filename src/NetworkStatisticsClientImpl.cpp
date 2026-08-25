@@ -905,7 +905,8 @@ private:
 
               source->_haveNotifiedAdded = true;
             } else {
-              LOG_DEBUG(("E not TCP or UDP provider:%u\n", providerId));
+              _numErrors++;
+              LOG_ERROR(("E unusable src desc provider:%u len:%d\n", providerId, num_bytes));
             }
           }
         } else {
