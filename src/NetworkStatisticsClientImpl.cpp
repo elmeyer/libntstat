@@ -28,6 +28,7 @@
 
 #include <string.h> // memcmp
 #include <string>
+#include <atomic>
 #include <map>
 #include <vector>
 using namespace std;
@@ -1085,7 +1086,7 @@ private:
 
   map<uint64_t, NetstatSource*> _map;
 
-  bool                          _keepRunning;
+  std::atomic<bool>             _keepRunning;
 
   int                           _fd;
 
