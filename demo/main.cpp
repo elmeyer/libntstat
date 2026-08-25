@@ -5,6 +5,7 @@
 
 #include "../include/NetworkStatisticsClient.hpp"
 #include <stdio.h>
+#include <stdlib.h>
 #include <netinet/tcp_fsm.h>
 #include <string>
 using namespace std;
@@ -64,23 +65,47 @@ class MyNetstatListener : public NetworkStatisticsListener
 
 int main(int argc, const char * argv[])
 {
+  bool wantTcp=true, wantUdp=false, wantRecording=false;
+  uint32_t updateIntervalSeconds = 60;
+  uint8_t logFlags = 0;
+
+  // args
+
+  for (int i=1; i < argc; i++)
+  {
+    string arg = argv[i];
+    if (arg == "-t") wantTcp = true;
+    else if (arg == "-u") wantUdp = true;
+    else if (arg == "-r") wantRecording = true;
+    else if (arg == "-v") logFlags |= NTSTAT_LOGF_ERROR | NTSTAT_LOGF_DROPS;
+    else if (arg == "-vv") logFlags |= NTSTAT_LOGF_ERROR | NTSTAT_LOGF_DROPS | NTSTAT_LOGF_SENDRECV | NTSTAT_LOGF_DEBUG;
+    else if (arg == "-i" && (i+1) < argc) updateIntervalSeconds = atoi(argv[++i]);
+    else {
+      printf("usage: demo [-t] [-u] [-i seconds] [-v|-vv] [-r]\n");
+      return 2;
+    }
+  }
+
   // create
 
   MyNetstatListener listener = MyNetstatListener();
   NetworkStatisticsClient* netstatClient =  NetworkStatisticsClientNew(&listener);
 
+  netstatClient->setLogging(logFlags);
+
   // connect to ntstat via kernel control module socket
-  
+
   if (false == netstatClient->connectToKernel()) {
     printf("Failed to establish network.statistics system control socket\n");
     return 2;
   }
 
   // configure
-  bool wantTcp=true, wantUdp=false;
-  uint32_t updateIntervalSeconds = 60;
+
   netstatClient->configure(wantTcp, wantUdp, updateIntervalSeconds);
-  
+
+  if (wantRecording) netstatClient->enableRecording();
+
   // in a real app, we would want to run this in a dedicated thread
   netstatClient->run();
   
