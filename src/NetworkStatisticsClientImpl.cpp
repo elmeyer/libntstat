@@ -79,6 +79,7 @@ typedef struct nstat_msg_error
 #define CLEANUP_SOURCE_LIST_SECONDS 60
 #define UPDATE_STATS_INTERVAL_SECONDS 30
 #define MAX_DESC_ATTEMPTS 4
+#define MAX_TRACKED_REQUESTS 1024
 
 const int BUFSIZE = 2048;
 
@@ -388,6 +389,11 @@ private:
     // add to map so we can map responses to request
 
     _qmsgMap[qm.seqnum] = qm;
+
+    // a request whose response never arrives would stay in the map
+
+    while (_qmsgMap.size() > MAX_TRACKED_REQUESTS)
+      _qmsgMap.erase(_qmsgMap.begin());
 
     return (rc == qm.msgbytes.size());
   }
