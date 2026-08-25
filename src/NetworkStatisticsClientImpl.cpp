@@ -39,6 +39,7 @@ NTStatKernelStructHandler* NewNTStatKernel2782();
 NTStatKernelStructHandler* NewNTStatKernel3789();
 NTStatKernelStructHandler* NewNTStatKernel3248();
 NTStatKernelStructHandler* NewNTStatKernel4570();
+NTStatKernelStructHandler* NewNTStatKernel7195();
 
 // minimum ntstat.h definitions needed here
 
@@ -260,7 +261,9 @@ public:
   {
     printf("XNU version:%d\n", xnuVersion);
 
-    if (xnuVersion > 3800)
+    if (xnuVersion > 6200)
+      _structHandler = NewNTStatKernel7195();
+    else if (xnuVersion > 3800)
       _structHandler = NewNTStatKernel4570();
     else if (xnuVersion > 3300)
       _structHandler = NewNTStatKernel3789();
