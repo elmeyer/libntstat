@@ -1,7 +1,5 @@
 ## C++ library to receive network stats on MacOS (XNU Darwin)
 
-## NOTE: A user (Sunil-P) reported that the socket used is gone in Big Sur, so this method will not work.
-
 ### Introduction
 
 Darwin kernel provides an unpublished API to receive pseudo realtime notifications of network connections and stats. This is the same data that powers Activity Monitor.  See [protocol.md](./docs/protocol.md) for details on the underlying mechanism and protocol.  Feature summary:
@@ -40,6 +38,42 @@ XNU version:3789
 # 15:24:22 TCP 10.0.20.179 58760 - 52.86.2.3 443 pid:66 (epagd)
   bytes (tx/rx):926/17047  packets:5/314 wifi
 ```
+
+### Kernel versions
+
+The ntstat structs differ between XNU releases.  One set of definitions per generation
+lives in `src/ntstat_kernel_<xnu>.h`, with a matching handler in the `.cpp` next to it, and
+`_loadStructHandler()` selects one based on the running kernel.
+
+| header | XNU | MacOS |
+| --- | --- | --- |
+| ntstat_kernel_2422 | 2422 | 10.9 Mavericks |
+| ntstat_kernel_2782 | 2782 | 10.10 Yosemite |
+| ntstat_kernel_3248 | 3248 | 10.11 El Capitan |
+| ntstat_kernel_3789 | 3789 | 10.12 Sierra |
+| ntstat_kernel_4570 | 4570 | 10.13 High Sierra .. 10.15 Catalina |
+| ntstat_kernel_7195 | 7195 | 11 Big Sur .. 26 Tahoe |
+
+The offsets each handler reads are checked with `static_assert` in the handler `.cpp`, so a
+mismatch between a struct definition and the layout it is meant to describe is a
+compile error.
+
+If a future release moves a field, the symptom is that no stream is reported at all, or
+that stream addresses and process names are nonsense.  To add support for it:
+
+1. Take `bsd/net/ntstat.h` for the new tag from
+   [apple-oss-distributions/xnu](https://github.com/apple-oss-distributions/xnu) and print
+   its layouts with `clang -Xclang -fdump-record-layouts` (a handful of kernel-private
+   types have to be stubbed to compile it in userland).
+2. Compare the offsets of the fields the handler reads - `local`, `remote`, `ifindex`,
+   `state`, `txwindow`, `txcwindow`, `pid`, `pname` - with the `static_assert` block of the
+   newest handler.  Fields appended to the end of a descriptor do not matter.
+3. If none of them moved, widen the version range in `_loadStructHandler()`.
+4. If one of them moved, copy the newest `ntstat_kernel_*.{h,cpp}` pair to the new tag,
+   apply the struct differences, correct the `static_assert` values and add one branch to
+   `_loadStructHandler()`.
+5. Confirm against the kernel: record a session with `enableRecording()`, then feed the
+   file to `replay <xnu> <file>` and check the streams it prints.
 
 ### Credits
 This is based on lsock by Jonathan Levin (http://newosxbook.com/index.php?page=code).  There were several significant changes to the socket protocol in 10.12 Sierra (XNU v3789) that breaks lsock.  He said that an update to lsock is coming soon.
